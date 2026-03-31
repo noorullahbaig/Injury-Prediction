@@ -1,80 +1,66 @@
-# Injury Prediction (Top-5 Leagues 2020-2025)
+# Injury Prediction
 
 ## Overview
-This project builds a player-based model to predict time-loss injuries (≥7 days) in the next 30 days.
 
-## Setup
+Injury Prediction is a player-level forecasting project for the top five football leagues from 2020 to 2025. The repository builds a data pipeline that combines injury history, appearance data, player information, and related football datasets to predict time-loss injuries in the next 30 days.
 
-1. **Environment**:
-   Recommended: use a virtualenv (parquet support requires `pyarrow`).
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   ```
+## Problem
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+The project aims to turn multiple raw football datasets into a reproducible player-week panel that can be audited, modeled, and inspected through both notebooks and lightweight UIs.
 
-   Recommended (UI deps for inspection):
-   ```bash
-   pip install -r requirements-ui.txt
-   ```
+## Approach
 
-2. **Data**:
-   Place the following Kaggle datasets in `data/raw/`:
-   - `davidcariboo/player-scores`
-   - `xfkzujqjvx97n/football-datasets` (injuries, profiles, market values, transfers)
-   - `irrazional/transfermarkt-injuries` (optional backup label source)
-   - `sananmuzaffarov/european-football-injuries-2020-2025` (optional; name-based, not used in main pipeline)
+- Load and standardize raw CSV-based football datasets
+- Resolve player identities across sources
+- Build panel data and rolling features
+- Construct injury labels and injury-history features
+- Train baseline models and export evaluation artifacts
+- Inspect outputs through Streamlit and an optional React-based model studio
 
-   Alternatively, if you have the Kaggle API set up (`~/.kaggle/kaggle.json`), the scripts can download them automatically (implementation pending).
+## Repo Structure
 
-3. **Running**:
-   - Dataset EDA (raw): `python run_eda.py --data-root data/raw --out reports`
-   - Build player-week panel: `python make_panel.py` (writes `data/processed/panel.parquet`)
-   - Verify panel (leakage / label checks): `python verify_panel.py --panel data/processed/panel.parquet`
-   - Audit evaluation protocol (manifest + negative control): `python audit_eval.py --panel data/processed/panel.parquet` (also writes `reports/manifest/audit_results.json`)
-   - Train model: `python train_model.py --panel data/processed/panel.parquet`
-   - Quick eval export for Model Studio: `python quick_eval.py --panel data/processed/panel.parquet --print-manifest` (also writes eval artifacts to `reports/manifest/` + `reports/figures/`)
+- `src/` - core data loading, preprocessing, feature engineering, entity resolution, and modeling code
+- `make_panel.py`, `train_model.py`, `quick_eval.py`, `audit_eval.py` - main pipeline and evaluation entry scripts
+- `ui/app.py` - Streamlit inspection interface
+- `model-studio/` - optional React frontend for local exploration
+- `docs/` - data model, architecture, and workflow documentation
+- `notebooks/` - exploratory notebooks
+- `reports/` - generated artifacts and figures
+- `data/` - raw, interim, and processed data directories
 
-## Observability (Inspectable Pipeline Artifacts)
-All stage-wise outputs go under:
-- `reports/manifest/` (JSON/CSV manifests)
-- `reports/samples/` (CSV/parquet samples)
-- `reports/figures/` (PNG figures)
-- `reports/html/` (static HTML trace views)
+## How to Run or Reproduce
 
-## Streamlit UI (recommended for inspection)
-Install UI deps:
-- `pip install -r requirements-ui.txt`
+1. Create a virtual environment and install the Python dependencies:
 
-Run:
-- `streamlit run ui/app.py`
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-## React Model Studio (optional)
-The React app lives in `model-studio/`. `node_modules/` is intentionally not committed.
+2. For the dashboard and inspection tools, also install:
 
-Run locally:
-- `cd model-studio && npm ci`
-- `npm run dev`
+```bash
+pip install -r requirements-ui.txt
+```
 
-## Detailed documentation
-- Full table schemas, join logic, feature provenance, model evaluation, and a Griezmann lineage walkthrough: `docs/PIPELINE_DATA_MODEL_GUIDE.md`
-- Constrained model write-up (age/position/minutes/rest/injury-history only): `docs/PIPELINE_CONSTRAINED_MODEL_GUIDE.md`
-- Streamlit dashboard walkthrough (including player scoring): `docs/STREAMLIT_DASHBOARD_GUIDE.md`
-- GitHub upload checklist (what not to commit, how to reproduce): `docs/GITHUB_UPLOAD_CHECKLIST.md`
+3. Place the required Kaggle datasets under `data/raw/`.
+4. Build the panel and train the model:
 
-Runbook:
-1. Raw schema + file discovery: `python inspect_raw.py`
-2. Build canonical panel (+ interim parquet tables): `python make_panel.py` (also writes `reports/manifest/panel_build_manifest.json`)
-3. Panel integrity: `python verify_panel.py --panel data/processed/panel.parquet` and `python audit_eval.py --panel data/processed/panel.parquet`
-4. Export inspectable artifacts: `python inspect_panel.py && python inspect_joins.py && python feature_report.py`
-5. Export model eval artifacts for dashboards: `python quick_eval.py --panel data/processed/panel.parquet --print-manifest`
-6. Player lineage trace (repeat for a few IDs): `python trace_player.py --player-id <ID>`
+```bash
+python make_panel.py
+python train_model.py --panel data/processed/panel.parquet
+```
 
-## Structure
-- `data/`: Raw and processed data.
-- `src/`: Source code for the pipeline.
-- `notebooks/`: EDA and experiments.
-- `reports/`: Generated figures and metrics.
+5. Optional local interfaces:
+
+```bash
+streamlit run ui/app.py
+cd model-studio && npm ci && npm run dev
+```
+
+## Limitations
+
+- Raw datasets are not committed, so reproduction depends on local dataset setup.
+- Some helper notes reference download automation, but the repository is primarily organized around manually prepared local data in `data/raw/`.
+- Evaluation quality depends on the completeness of the local source datasets and panel build outputs.
